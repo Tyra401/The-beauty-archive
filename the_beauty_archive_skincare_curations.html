@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE BEAUTY ARCHIVE — Curated Skincare & Clinical Formulations</title>
+  <meta name="description" content="Curated skincare formulations, targeted serums, barrier moisturizers, and daily SPF edits." />
+
+  <!-- Google Fonts: Cormorant Garamond (Editorial Serif) & Plus Jakarta Sans (Clean Geometric Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Supabase JS v2 SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bone: {
+              DEFAULT: '#F4F1EA',
+              light: '#FAF8F4',
+              dark: '#E7E2D6',
+            },
+            indigoBlack: {
+              DEFAULT: '#12131A',
+              soft: '#1D1F2B',
+              muted: '#4A4D5E',
+            },
+            amberAccent: {
+              DEFAULT: '#C97A2B',
+              hover: '#D48834',
+              soft: '#F3E5D3',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            editorial: '0 10px 30px -10px rgba(18, 19, 26, 0.08)',
+            cardHover: '0 20px 40px -15px rgba(18, 19, 26, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-bone text-indigoBlack font-sans antialiased selection:bg-amberAccent selection:text-bone">
+
+  <!-- Top Affiliate Disclosure Bar -->
+  <div class="bg-indigoBlack text-bone/90 text-xs py-2.5 px-4 text-center tracking-wide border-b border-bone/10">
+    <span class="inline-block w-1.5 h-1.5 rounded-full bg-amberAccent mr-2 align-middle"></span>
+    <span>As an Amazon Associate, <strong>The Beauty Archive</strong> earns from qualifying purchases. All edits are independently curated.</span>
+  </div>
+
+  <!-- Demo / Preview Mode Banner (Shown automatically when Supabase URL/Anon Key are placeholders) -->
+  <div id="supabaseDemoBanner" class="hidden bg-amberAccent-soft border-b border-amberAccent/35 text-indigoBlack text-xs py-2.5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-start sm:items-center gap-2">
+        <span class="shrink-0 px-2 py-0.5 rounded bg-amberAccent text-bone font-bold uppercase tracking-wider text-[10px]">
+          Demo / Preview Mode
+        </span>
+        <span class="text-indigoBlack-muted">
+          Supabase credentials are not configured yet. Running with local sample catalog &amp; inventory. Add your <code class="bg-bone px-1 py-0.5 rounded text-indigoBlack">SUPABASE_URL</code> (from <strong>Project Settings → Data API</strong>) and <code class="bg-bone px-1 py-0.5 rounded text-indigoBlack">SUPABASE_ANON_KEY</code> (your <strong>Publishable key</strong> <code class="bg-bone px-1 py-0.5 rounded text-indigoBlack">sb_publishable_...</code>) in the script or view the SQL schema.
+        </span>
+      </div>
+      <button id="openSqlGuideBtn" type="button" class="self-start sm:self-auto shrink-0 font-semibold text-amberAccent hover:text-indigoBlack underline underline-offset-2 transition-colors">
+        View Supabase SQL Setup
+      </button>
+    </div>
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 bg-bone/95 backdrop-blur-md border-b border-indigoBlack/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+        <!-- Brand Logo & Pinterest Quick Badge -->
+        <div class="flex items-center justify-between">
+          <a href="#" class="group flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-indigoBlack text-bone flex items-center justify-center font-serif italic text-lg border border-amberAccent/50 group-hover:bg-amberAccent transition-colors">
+              A
+            </span>
+            <div>
+              <span class="font-serif text-2xl sm:text-3xl font-semibold tracking-[0.14em] text-indigoBlack block leading-none">
+                THE BEAUTY ARCHIVE
+              </span>
+              <span class="text-[10px] uppercase tracking-[0.25em] text-indigoBlack-muted block mt-1">
+                Skincare Formulary &amp; Index
+              </span>
+            </div>
+          </a>
+
+          <!-- Mobile Search Toggle Button -->
+          <button id="mobileSearchToggle" aria-label="Toggle search" class="md:hidden p-2.5 rounded-full border border-indigoBlack/15 text-indigoBlack hover:bg-indigoBlack hover:text-bone transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Search Input (Desktop & Expandable Mobile) -->
+        <div id="searchContainer" class="hidden md:block w-full md:w-80 lg:w-96">
+          <div class="relative">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search concerns, actives, products..."
+              class="w-full bg-bone-light border border-indigoBlack/15 rounded-full pl-10 pr-9 py-2 text-sm text-indigoBlack placeholder-indigoBlack-muted/70 focus:outline-none focus:border-amberAccent focus:ring-2 focus:ring-amberAccent/20 transition-all"
+            />
+            <svg class="w-4 h-4 text-indigoBlack-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs text-indigoBlack-muted hover:text-indigoBlack font-medium">
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Quick-Jump Pills (URL Hash Ready for Pinterest Pins) -->
+      <nav aria-label="Skincare Categories" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 no-scrollbar">
+        <a href="#all" data-category="all" class="nav-pill active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all bg-indigoBlack text-bone shadow-sm">
+          All Formulations
+        </a>
+        <a href="#serums" data-category="serums" class="nav-pill shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all bg-bone-light text-indigoBlack border border-indigoBlack/15 hover:border-amberAccent">
+          01. Serums &amp; Essences
+        </a>
+        <a href="#moisturizers" data-category="moisturizers" class="nav-pill shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all bg-bone-light text-indigoBlack border border-indigoBlack/15 hover:border-amberAccent">
+          02. Moisturizers &amp; Barrier
+        </a>
+        <a href="#cleansers" data-category="cleansers" class="nav-pill shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all bg-bone-light text-indigoBlack border border-indigoBlack/15 hover:border-amberAccent">
+          03. Cleansers &amp; Balms
+        </a>
+        <a href="#treatments" data-category="treatments" class="nav-pill shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-all bg-bone-light text-indigoBlack border border-indigoBlack/15 hover:border-amberAccent">
+          04. SPF &amp; Targeted Treatments
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Editorial Banner -->
+  <section class="relative overflow-hidden border-b border-indigoBlack/10 bg-gradient-to-b from-bone-light to-bone">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amberAccent-soft border border-amberAccent/30 text-amberAccent text-xs font-semibold uppercase tracking-widest mb-5">
+          <span>Curated Skincare Index</span>
+          <span>•</span>
+          <span>2026 Edit</span>
+        </div>
+        <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-indigoBlack leading-[1.1] tracking-tight">
+          Clinically backed formulations, <span class="italic font-normal text-amberAccent">decoded</span> for your skin goals.
+        </h1>
+        <p class="mt-5 text-base sm:text-lg text-indigoBlack-muted leading-relaxed max-w-2xl">
+          Arriving from Pinterest? Jump straight to the exact serum, barrier cream, or daily SPF featured in our visual guides—complete with active ingredient breakdowns and direct Amazon links.
+        </p>
+
+        <!-- Quick Concern Filter Chips -->
+        <div class="mt-7 flex flex-wrap items-center gap-2">
+          <span class="text-xs uppercase tracking-wider text-indigoBlack-muted font-semibold mr-1">Filter by Goal:</span>
+          <button data-concern="all" class="concern-chip active px-3 py-1.5 rounded-lg text-xs font-medium bg-amberAccent text-bone transition-colors">
+            All Concerns
+          </button>
+          <button data-concern="Hyperpigmentation" class="concern-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-bone-light border border-indigoBlack/15 text-indigoBlack hover:border-amberAccent transition-colors">
+            Dark Spots &amp; Glow
+          </button>
+          <button data-concern="Barrier" class="concern-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-bone-light border border-indigoBlack/15 text-indigoBlack hover:border-amberAccent transition-colors">
+            Barrier &amp; Hydration
+          </button>
+          <button data-concern="Acne" class="concern-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-bone-light border border-indigoBlack/15 text-indigoBlack hover:border-amberAccent transition-colors">
+            Pores &amp; Blemishes
+          </button>
+          <button data-concern="Fine Lines" class="concern-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-bone-light border border-indigoBlack/15 text-indigoBlack hover:border-amberAccent transition-colors">
+            Texture &amp; Fine Lines
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Product Showcase Container -->
+  <main id="all" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-20">
+    <!-- Empty Search State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-bone-light rounded-2xl border border-indigoBlack/10">
+      <p class="font-serif text-2xl text-indigoBlack mb-2">No formulations match your current filter.</p>
+      <p class="text-sm text-indigoBlack-muted mb-5">Try clearing your search term or selecting "All Concerns" to view the complete archive.</p>
+      <button id="resetFiltersBtn" class="px-5 py-2.5 rounded-full bg-indigoBlack text-bone text-xs font-semibold uppercase tracking-wider hover:bg-amberAccent transition-colors">
+        Reset All Filters
+      </button>
+    </div>
+
+    <!-- Dynamic Category Sections Injected Here -->
+    <div id="sectionsContainer" class="space-y-20"></div>
+  </main>
+
+  <!-- Editorial Pinterest Bookmark Callout -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="rounded-3xl bg-indigoBlack text-bone p-8 sm:p-12 relative overflow-hidden">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-xl">
+          <span class="text-amberAccent text-xs font-semibold uppercase tracking-[0.2em]">Save For Your Routine</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-2">Building a targeted regimen?</h2>
+          <p class="text-bone/80 text-sm sm:text-base mt-2 leading-relaxed">
+            Bookmark this index or copy direct category links (like <code class="text-amberAccent bg-bone/10 px-1.5 py-0.5 rounded">#serums</code> or <code class="text-amberAccent bg-bone/10 px-1.5 py-0.5 rounded">#moisturizers</code>) to revisit exact product pairings anytime.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="copySectionLink('#serums')" class="px-5 py-3 rounded-full bg-amberAccent hover:bg-amberAccent-hover text-bone text-xs font-semibold uppercase tracking-wider transition-colors shadow-lg">
+            Copy Serums Link
+          </button>
+          <button onclick="copySectionLink('#moisturizers')" class="px-5 py-3 rounded-full bg-bone/10 hover:bg-bone/20 text-bone border border-bone/20 text-xs font-semibold uppercase tracking-wider transition-colors">
+            Copy Moisturizers Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-indigoBlack text-bone border-t border-bone/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-10 pb-10 border-b border-bone/10">
+        <div>
+          <span class="font-serif text-2xl font-semibold tracking-[0.14em] text-bone block">
+            THE BEAUTY ARCHIVE
+          </span>
+          <p class="text-bone/70 text-sm mt-3 leading-relaxed">
+            An editorial directory of high-efficacy skincare formulations, organized by skin concern and active ingredients.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-[0.2em] text-amberAccent mb-4">Quick Section Anchors</h3>
+          <ul class="space-y-2.5 text-sm text-bone/80">
+            <li><a href="#serums" class="hover:text-amberAccent transition-colors">01. Targeted Serums &amp; Essences (#serums)</a></li>
+            <li><a href="#moisturizers" class="hover:text-amberAccent transition-colors">02. Barrier Moisturizers (#moisturizers)</a></li>
+            <li><a href="#cleansers" class="hover:text-amberAccent transition-colors">03. Gentle &amp; Oil Cleansers (#cleansers)</a></li>
+            <li><a href="#treatments" class="hover:text-amberAccent transition-colors">04. Daily SPF &amp; Treatments (#treatments)</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-[0.2em] text-amberAccent mb-4">Affiliate Disclosure</h3>
+          <p class="text-xs text-bone/70 leading-relaxed">
+            The Beauty Archive participates in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com. Prices and availability are subject to change on Amazon.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-bone/60">
+        <p>© 2026 The Beauty Archive. All rights reserved.</p>
+        <p class="text-bone/50">Curated Formulations • Updated Weekly</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification (Replaces alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-indigoBlack text-bone border border-amberAccent/50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+    <span class="w-2 h-2 rounded-full bg-amberAccent"></span>
+    <span id="toastMessage">Link copied to clipboard!</span>
+  </div>
+
+  <!-- Curator Sign-In Modal (Triggered when ?admin=true is in the URL) -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden bg-indigoBlack/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-bone rounded-2xl shadow-2xl border border-indigoBlack/15 overflow-hidden my-6">
+      <div class="bg-indigoBlack text-bone px-6 py-5 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.25em] text-amberAccent block">Supabase Curator Auth</span>
+          <h2 class="font-serif text-2xl font-semibold">Sign In to Archive Manager</h2>
+        </div>
+        <button id="closeLoginModalBtn" aria-label="Close sign-in" class="p-2 rounded-full bg-bone/10 hover:bg-bone/20 text-bone transition-colors">
+          ✕
+        </button>
+      </div>
+      <form id="curatorLoginForm" class="p-6 space-y-4">
+        <div id="loginModeBadge" class="text-xs px-3 py-2 rounded-xl bg-bone-light border border-indigoBlack/10 text-indigoBlack-muted">
+          Sign in with your Supabase Auth email &amp; password to manage products and stock.
+        </div>
+
+        <div>
+          <label for="curatorEmailInput" class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1.5">Curator Email</label>
+          <input
+            id="curatorEmailInput"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="curator@yourbrand.com"
+            class="w-full rounded-xl bg-bone-light border border-indigoBlack/15 px-3.5 py-2.5 text-sm text-indigoBlack focus:border-amberAccent focus:outline-none focus:ring-2 focus:ring-amberAccent/20"
+          />
+        </div>
+
+        <div>
+          <label for="curatorPasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1.5">Password</label>
+          <input
+            id="curatorPasswordInput"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password..."
+            class="w-full rounded-xl bg-bone-light border border-indigoBlack/15 px-3.5 py-2.5 text-sm text-indigoBlack focus:border-amberAccent focus:outline-none focus:ring-2 focus:ring-amberAccent/20"
+          />
+        </div>
+
+        <!-- Optional Secondary Passcode Gate -->
+        <div id="secondaryPasscodeField" class="pt-1 border-t border-indigoBlack/10">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="secondaryPasscodeInput" class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted">
+              Secondary Passcode <span class="text-amberAccent normal-case font-normal">(Optional)</span>
+            </label>
+            <span id="secondaryPasscodeHint" class="text-[11px] text-indigoBlack-muted">Leave blank if disabled</span>
+          </div>
+          <input
+            id="secondaryPasscodeInput"
+            type="password"
+            autocomplete="off"
+            placeholder="Optional extra vault passcode..."
+            class="w-full rounded-xl bg-bone-light border border-indigoBlack/15 px-3.5 py-2 text-sm text-indigoBlack focus:border-amberAccent focus:outline-none focus:ring-2 focus:ring-amberAccent/20"
+          />
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          Invalid credentials. Please check your email, password, or passcode.
+        </p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelLoginModalBtn" class="px-4 py-2.5 rounded-full border border-indigoBlack/15 text-xs font-semibold text-indigoBlack hover:bg-indigoBlack/5 transition-colors">
+            Cancel
+          </button>
+          <button id="submitLoginBtn" type="submit" class="px-5 py-2.5 rounded-full bg-indigoBlack hover:bg-amberAccent text-bone text-xs font-semibold uppercase tracking-wider transition-colors">
+            Sign In
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Catalog & Inventory Manager Modal -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden bg-indigoBlack/75 backdrop-blur-sm overflow-y-auto p-4 sm:p-6">
+    <div class="max-w-5xl mx-auto bg-bone rounded-2xl shadow-2xl border border-indigoBlack/15 overflow-hidden my-8">
+      <!-- Modal Header -->
+      <div class="bg-indigoBlack text-bone px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.25em] text-amberAccent block">
+            <span id="managerSourceBadge">Supabase Cloud</span> • <span id="curatorSessionEmail" class="lowercase text-bone/90"></span>
+          </span>
+          <h2 class="font-serif text-2xl font-semibold">Catalog &amp; Inventory Manager</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="signOutAdminBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-amberAccent hover:bg-amberAccent-hover text-bone text-xs font-semibold uppercase tracking-wider transition-colors">
+            Sign Out &amp; Lock
+          </button>
+          <button id="closeAdminBtn" type="button" aria-label="Close manager" class="p-2 rounded-full bg-bone/10 hover:bg-bone/20 text-bone transition-colors">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-8">
+        <!-- Quick Status & Security Bar -->
+        <div class="bg-amberAccent-soft/70 border border-amberAccent/30 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="text-xs text-indigoBlack space-y-1">
+            <p class="font-semibold">Cloud Catalog &amp; Stock Control</p>
+            <p class="text-indigoBlack-muted leading-relaxed">
+              Changes sync directly to your Supabase <code class="bg-bone px-1 py-0.5 rounded">products</code> table when configured, or persist locally in Demo Mode. You can also export a JSON backup anytime.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="toggleSqlDrawerBtn" type="button" class="px-3.5 py-2 rounded-xl border border-indigoBlack/20 bg-bone text-indigoBlack text-xs font-semibold hover:border-amberAccent transition-colors">
+              SQL Schema &amp; Auth Guide
+            </button>
+            <button id="exportJsonBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigoBlack hover:bg-amberAccent text-bone text-xs font-semibold transition-colors">
+              Copy Catalog JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Supabase SQL & Configuration Panel -->
+        <div id="sqlGuideDrawer" class="hidden bg-indigoBlack text-bone rounded-xl p-5 space-y-3 border border-amberAccent/30">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif text-xl text-amberAccent">Supabase SQL Setup (`products` + Stock &amp; Auth RLS)</h3>
+            <button id="copySqlBtn" type="button" class="px-3 py-1 rounded-lg bg-bone/10 hover:bg-bone/20 text-xs font-medium">
+              Copy SQL
+            </button>
+          </div>
+          <pre id="supabaseSqlCode" class="text-[11px] leading-relaxed overflow-x-auto bg-indigoBlack-soft p-3.5 rounded-lg border border-bone/10 text-bone/90">create table if not exists public.products (
+  id text primary key,
+  category text not null,
+  brand text not null,
+  name text not null,
+  target text not null,
+  description text not null,
+  actives text[] not null default '{}',
+  bottle_type text not null default 'dropper',
+  accent_label text not null default 'CURATED EDIT',
+  amazon_url text not null,
+  stock_count integer not null default 25,
+  in_stock boolean not null default true,
+  updated_at timestamptz not null default timezone('utc'::text, now())
+);
+
+alter table public.products enable row level security;
+
+-- Public storefront visitors can read products
+create policy "Public can read products"
+  on public.products for select
+  using (true);
+
+-- Authenticated curators (via Supabase Auth email/password) can insert, update, and delete
+create policy "Authenticated curators manage products"
+  on public.products for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');</pre>
+          <p class="text-[11px] text-bone/70">
+            Create your curator user in <strong>Supabase Dashboard → Authentication → Users → Add user</strong> (enter your email and password), then paste your <strong>Project URL</strong> (from <strong>Project Settings → Data API</strong>) into <code class="text-amberAccent">SUPABASE_URL</code> and your <strong>Publishable key</strong> (<code class="text-amberAccent">sb_publishable_...</code>) into <code class="text-amberAccent">SUPABASE_ANON_KEY</code> below.
+          </p>
+        </div>
+
+        <!-- Optional Secondary Passcode Settings -->
+        <div class="bg-bone-light p-4 rounded-xl border border-indigoBlack/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs">
+            <span class="font-semibold uppercase tracking-wider text-indigoBlack block">Optional Secondary Passcode</span>
+            <span class="text-indigoBlack-muted">
+              Current status: <strong id="secondaryPasscodeStatus" class="text-amberAccent">Disabled</strong>. Require an extra passcode alongside your Supabase login if desired.
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="configureSecondaryPasscodeInput"
+              type="password"
+              placeholder="Set or change passcode..."
+              class="rounded-lg bg-bone border border-indigoBlack/15 px-3 py-1.5 text-xs text-indigoBlack focus:border-amberAccent focus:outline-none"
+            />
+            <button id="saveSecondaryPasscodeBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigoBlack hover:bg-amberAccent text-bone text-xs font-semibold transition-colors">
+              Save Passcode
+            </button>
+            <button id="clearSecondaryPasscodeBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-indigoBlack/15 text-xs font-semibold text-indigoBlack hover:bg-indigoBlack/5 transition-colors">
+              Disable
+            </button>
+          </div>
+        </div>
+
+        <!-- Add New Product & Initial Inventory Form -->
+        <div class="bg-bone-light p-5 rounded-xl border border-indigoBlack/10">
+          <h3 class="font-serif text-xl font-semibold text-indigoBlack mb-4">Add New Skincare Product &amp; Inventory</h3>
+          <form id="addProductForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Category Section</label>
+              <select id="newCategory" required class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none">
+                <option value="serums">01. Serums &amp; Essences (#serums)</option>
+                <option value="moisturizers">02. Moisturizers &amp; Barrier (#moisturizers)</option>
+                <option value="cleansers">03. Cleansers &amp; Balms (#cleansers)</option>
+                <option value="treatments">04. SPF &amp; Treatments (#treatments)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Brand Name</label>
+              <input id="newBrand" type="text" required placeholder="e.g., Skin1004" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Product Name</label>
+              <input id="newName" type="text" required placeholder="e.g., Madagascar Centella Ampoule" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Targets (Skin Concern)</label>
+              <input id="newTarget" type="text" required placeholder="e.g., Redness, Sensitivity & Barrier Repair" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Stock Count</label>
+              <input id="newStockCount" type="number" min="0" value="25" required class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Availability Status</label>
+              <select id="newInStock" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none">
+                <option value="true">In Stock / Available</option>
+                <option value="false">Out of Stock / Restocking</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Description (What it does &amp; how to use)</label>
+              <textarea id="newDesc" rows="2" required placeholder="Concise editorial description for Pinterest shoppers..." class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Key Actives (comma separated)</label>
+              <input id="newActives" type="text" required placeholder="e.g., 100% Centella Asiatica, Madecassoside" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-indigoBlack-muted mb-1">Amazon Affiliate URL</label>
+              <input id="newUrl" type="url" required placeholder="https://www.amazon.com/dp/...?tag=yourtag-20" class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-3 py-2 text-indigoBlack focus:border-amberAccent focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-full bg-amberAccent hover:bg-amberAccent-hover text-bone text-xs font-semibold uppercase tracking-wider transition-colors">
+                + Add Product &amp; Inventory
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Existing Products Catalog & Inventory Editor -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h3 class="font-serif text-xl font-semibold text-indigoBlack">Manage Catalog, Stock &amp; Affiliate Links</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="adminCategoryFilter" aria-label="Filter manager by category" class="rounded-lg bg-bone-light border border-indigoBlack/15 px-3 py-1.5 text-xs font-medium text-indigoBlack focus:border-amberAccent focus:outline-none">
+                <option value="all">All Categories</option>
+                <option value="serums">Serums &amp; Essences</option>
+                <option value="moisturizers">Moisturizers &amp; Barrier</option>
+                <option value="cleansers">Cleansers &amp; Balms</option>
+                <option value="treatments">SPF &amp; Treatments</option>
+              </select>
+              <button id="resetCatalogBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-indigoBlack/20 text-indigoBlack text-xs font-medium hover:bg-indigoBlack hover:text-bone transition-colors">
+                Restore Defaults
+              </button>
+            </div>
+          </div>
+          <div id="adminProductList" class="space-y-3 max-h-[28rem] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Data & Logic -->
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION
+    // Connected to The Beauty Archive live Supabase project.
+    // =========================================================================
+    const SUPABASE_URL = 'https://jfyokdzzpznpwocrythv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_jqmL6HJtLvlpbmHDlpJCLw_mVfxZf-K';
+
+    // Optional fallback passcode when running in Demo Mode OR as an optional
+    // extra passcode check alongside Supabase Auth (configured in Admin Modal).
+    const DEMO_FALLBACK_PASSWORD = 'archive2026';
+    const SECONDARY_PASS_STORAGE_KEY = 'beauty_archive_secondary_pass_v1';
+    const DEMO_SESSION_KEY = 'beauty_archive_demo_session_v1';
+    const LOCAL_CATALOG_STORAGE_KEY = 'beauty_archive_products_v2';
+
+    function isSupabaseConfigured() {
+      const urlValid =
+        typeof SUPABASE_URL === 'string' &&
+        SUPABASE_URL.startsWith('https://') &&
+        !SUPABASE_URL.includes('YOUR_SUPABASE_URL');
+
+      const keyTrimmed = typeof SUPABASE_ANON_KEY === 'string' ? SUPABASE_ANON_KEY.trim() : '';
+      const keyValid =
+        keyTrimmed.length > 20 &&
+        !keyTrimmed.includes('YOUR_SUPABASE_ANON_KEY') &&
+        (keyTrimmed.startsWith('sb_publishable_') || keyTrimmed.startsWith('eyJ') || keyTrimmed.length >= 30);
+
+      return urlValid && keyValid;
+    }
+
+    let supabaseClient = null;
+    if (isSupabaseConfigured() && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.error('Failed to initialize Supabase client:', err);
+      }
+    }
+
+    function getSecondaryPasscode() {
+      try {
+        return localStorage.getItem(SECONDARY_PASS_STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setSecondaryPasscode(pass) {
+      try {
+        if (pass) {
+          localStorage.setItem(SECONDARY_PASS_STORAGE_KEY, pass);
+        } else {
+          localStorage.removeItem(SECONDARY_PASS_STORAGE_KEY);
+        }
+      } catch (e) {
+        console.warn('Could not update secondary passcode:', e);
+      }
+    }
+
+    function isAdminUrlRequested() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('admin') === 'true';
+    }
+
+    function clearAdminQueryParam() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('admin');
+      window.history.replaceState({}, document.title, url.pathname + url.hash);
+    }
+
+    function normalizeProductRecord(row) {
+      const stockCount = Number.isFinite(Number(row.stock_count ?? row.stockCount))
+        ? Math.max(0, parseInt(row.stock_count ?? row.stockCount, 10))
+        : 25;
+      const inStock = typeof (row.in_stock ?? row.inStock) === 'boolean'
+        ? Boolean(row.in_stock ?? row.inStock)
+        : stockCount > 0;
+      const actives = Array.isArray(row.actives)
+        ? row.actives
+        : typeof row.actives === 'string'
+          ? row.actives.split(',').map(s => s.trim()).filter(Boolean)
+          : ['Clinically Formulated'];
+
+      return {
+        id: String(row.id || ('prod-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+        category: row.category || 'serums',
+        brand: row.brand || 'Curated Brand',
+        name: row.name || row.title || 'Skincare Formulation',
+        target: row.target || 'Targeted Skin Care',
+        description: row.description || '',
+        actives,
+        bottleType: row.bottle_type || row.bottleType || 'dropper',
+        accentLabel: row.accent_label || row.accentLabel || 'CURATED EDIT',
+        amazonUrl: row.amazon_url || row.amazonUrl || 'https://www.amazon.com/',
+        stockCount,
+        inStock
+      };
+    }
+
+    function toSupabaseRow(product) {
+      return {
+        id: product.id,
+        category: product.category,
+        brand: product.brand,
+        name: product.name,
+        target: product.target,
+        description: product.description,
+        actives: product.actives,
+        bottle_type: product.bottleType,
+        accent_label: product.accentLabel,
+        amazon_url: product.amazonUrl,
+        stock_count: product.stockCount,
+        in_stock: product.inStock,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    // Default Pre-populated Skincare Catalog (12 Curated Luxury & K-Beauty Favorites)
+    const DEFAULT_PRODUCTS = [
+      // 01. SERUMS & ESSENCES
+      {
+        id: 'serum-1',
+        category: 'serums',
+        brand: 'COSRX',
+        name: 'Advanced Snail 96 Mucin Power Essence',
+        target: 'Barrier Repair & Deep Dehydration',
+        description: 'Lightweight, fast-absorbing essence formulated with 96.3% snail secretion filtrate to replenish lost moisture, calm post-blemish redness, and impart glass-skin radiance. Apply 1–2 pumps onto damp skin before moisturizer.',
+        actives: ['96.3% Snail Mucin', 'Sodium Hyaluronate', 'Panthenol'],
+        bottleType: 'dropper',
+        accentLabel: '96.3% MUCIN',
+        amazonUrl: 'https://www.amazon.com/s?k=COSRX+Advanced+Snail+96+Mucin+Power+Essence&tag=thebeautyarch-20',
+        stockCount: 42,
+        inStock: true
+      },
+      {
+        id: 'serum-2',
+        category: 'serums',
+        brand: 'La Roche-Posay',
+        name: '10% Pure Vitamin C Anti-Aging Serum',
+        target: 'Hyperpigmentation & Dullness',
+        description: 'Potent antioxidant concentrate with pure L-ascorbic acid and salicylic acid to visibly brighten uneven tone, soften fine lines, and refine skin texture. Smooth 3–4 drops over face and neck each morning before SPF.',
+        actives: ['10% Pure Vitamin C', 'Salicylic Acid', 'Neurosensine'],
+        bottleType: 'dropper',
+        accentLabel: '10% VITAMIN C',
+        amazonUrl: 'https://www.amazon.com/s?k=La+Roche+Posay+Pure+Vitamin+C+Serum&tag=thebeautyarch-20',
+        stockCount: 28,
+        inStock: true
+      },
+      {
+        id: 'serum-3',
+        category: 'serums',
+        brand: 'The Ordinary',
+        name: 'Niacinamide 10% + Zinc 1% Oil Control Serum',
+        target: 'Enlarged Pores & Blemish Congestion',
+        description: 'High-strength vitamin and mineral blemish formula that balances visible sebum activity, minimizes the appearance of congested pores, and strengthens compromised skin texture. Layer under moisturizer AM and PM.',
+        actives: ['10% Niacinamide', '1% Zinc PCA'],
+        bottleType: 'dropper',
+        accentLabel: '10% NIACINAMIDE',
+        amazonUrl: 'https://www.amazon.com/s?k=The+Ordinary+Niacinamide+10+Zinc+1&tag=thebeautyarch-20',
+        stockCount: 65,
+        inStock: true
+      },
+      {
+        id: 'serum-4',
+        category: 'serums',
+        brand: 'Beauty of Joseon',
+        name: 'Glow Serum: Propolis + Niacinamide',
+        target: 'Inflamed Breakouts & Uneven Tone',
+        description: 'Honey-like soothing serum combining 60% propolis extract with 2% niacinamide to calm stressed, acne-prone skin while delivering a lit-from-within luminosity without stickiness.',
+        actives: ['60% Propolis Extract', '2% Niacinamide', 'BHA'],
+        bottleType: 'dropper',
+        accentLabel: 'PROPOLIS + B3',
+        amazonUrl: 'https://www.amazon.com/s?k=Beauty+of+Joseon+Glow+Serum+Propolis+Niacinamide&tag=thebeautyarch-20',
+        stockCount: 19,
+        inStock: true
+      },
+
+      // 02. MOISTURIZERS & BARRIER
+      {
+        id: 'moist-1',
+        category: 'moisturizers',
+        brand: 'ILLIYOON',
+        name: 'Ceramide Ato Concentrate Cream',
+        target: 'Barrier Repair & Dry, Sensitive Skin',
+        description: 'Rich, fragrance-free Korean barrier cream packed with encapsulated ceramide capsules that melt on contact to lock in 48-hour hydration and soothe flaking or sensitized skin.',
+        actives: ['Ceramide Skin Complex', 'Fatty Acids', 'Cholesterol'],
+        bottleType: 'tube',
+        accentLabel: 'CERAMIDE ATO',
+        amazonUrl: 'https://www.amazon.com/s?k=ILLIYOON+Ceramide+Ato+Concentrate+Cream&tag=thebeautyarch-20',
+        stockCount: 34,
+        inStock: true
+      },
+      {
+        id: 'moist-2',
+        category: 'moisturizers',
+        brand: 'Neutrogena',
+        name: 'Hydro Boost Water Gel with Hyaluronic Acid',
+        target: 'Dehydration Without Heavy Residue',
+        description: 'Oil-free, bouncy water-gel moisturizer engineered to quench thirsty skin instantly and sit seamlessly under makeup. Ideal for combination and oily skin types needing weightless hydration.',
+        actives: ['Hyaluronic Acid', 'Glycerin', 'Amino Acids'],
+        bottleType: 'jar',
+        accentLabel: 'HYALURONIC GEL',
+        amazonUrl: 'https://www.amazon.com/s?k=Neutrogena+Hydro+Boost+Water+Gel&tag=thebeautyarch-20',
+        stockCount: 51,
+        inStock: true
+      },
+      {
+        id: 'moist-3',
+        category: 'moisturizers',
+        brand: 'La Roche-Posay',
+        name: 'Cicaplast Balm B5 Soothing Repair Balm',
+        target: 'Irritation, Retinoid Dryness & Chapping',
+        description: 'Multi-purpose therapeutic barrier balm formulated with 5% panthenol and madecassoside to rescue over-exfoliated, wind-chapped, or retinoid-sensitized skin overnight.',
+        actives: ['5% Panthenol (B5)', 'Madecassoside', 'Shea Butter'],
+        bottleType: 'tube',
+        accentLabel: '5% PANTHENOL B5',
+        amazonUrl: 'https://www.amazon.com/s?k=La+Roche+Posay+Cicaplast+Balm+B5&tag=thebeautyarch-20',
+        stockCount: 0,
+        inStock: false
+      },
+
+      // 03. CLEANSERS & BALMS
+      {
+        id: 'cleanse-1',
+        category: 'cleansers',
+        brand: 'ANUA',
+        name: 'Heartleaf Pore Control Cleansing Oil',
+        target: 'Sebaceous Filaments & Waterproof SPF',
+        description: 'Non-comedogenic botanical cleansing oil that emulsifies effortlessly with water to dissolve stubborn sunscreen, long-wear makeup, and oxidized sebum without stinging eyes.',
+        actives: ['Heartleaf Extract', 'Jojoba Seed Oil', 'Grape Seed Oil'],
+        bottleType: 'pump',
+        accentLabel: 'PORE OIL CLEANSER',
+        amazonUrl: 'https://www.amazon.com/s?k=ANUA+Heartleaf+Pore+Control+Cleansing+Oil&tag=thebeautyarch-20',
+        stockCount: 27,
+        inStock: true
+      },
+      {
+        id: 'cleanse-2',
+        category: 'cleansers',
+        brand: 'CeraVe',
+        name: 'Hydrating Cream-to-Foam Cleanser',
+        target: 'Gentle Daily Cleansing & Barrier Protection',
+        description: 'pH-balanced amino acid cleanser that transforms from a plush cream into a delicate foam, removing dirt and oil while preserving essential skin lipids.',
+        actives: ['3 Essential Ceramides', 'Hyaluronic Acid', 'Amino Acids'],
+        bottleType: 'pump',
+        accentLabel: 'AMINO + CERAMIDES',
+        amazonUrl: 'https://www.amazon.com/s?k=CeraVe+Hydrating+Cream+to+Foam+Cleanser&tag=thebeautyarch-20',
+        stockCount: 48,
+        inStock: true
+      },
+
+      // 04. SPF & TARGETED TREATMENTS
+      {
+        id: 'treat-1',
+        category: 'treatments',
+        brand: 'Beauty of Joseon',
+        name: 'Relief Sun: Rice + Probiotics SPF 50+ PA++++',
+        target: 'UV Protection & Dewy Glass-Skin Finish',
+        description: 'Cult-favorite weightless chemical sunscreen enriched with 30% rice extract and grain probiotics. Leaves zero white cast, never pills under foundation, and feels like a silky moisturizer.',
+        actives: ['30% Rice Extract', 'Grain Probiotics', 'Niacinamide'],
+        bottleType: 'tube',
+        accentLabel: 'SPF 50+ PA++++',
+        amazonUrl: 'https://www.amazon.com/s?k=Beauty+of+Joseon+Relief+Sun+Rice+Probiotics&tag=thebeautyarch-20',
+        stockCount: 60,
+        inStock: true
+      },
+      {
+        id: 'treat-2',
+        category: 'treatments',
+        brand: 'Paula’s Choice',
+        name: 'Skin Perfecting 2% BHA Liquid Exfoliant',
+        target: 'Blackheads, Rough Texture & Fine Lines',
+        description: 'Leave-on salicylic acid exfoliant that penetrates deep inside pores to clear congestion, smooth uneven surface texture, and boost radiance. Use 2–3 evenings per week after cleansing.',
+        actives: ['2% Salicylic Acid (BHA)', 'Green Tea Extract'],
+        bottleType: 'dropper',
+        accentLabel: '2% BHA EXFOLIANT',
+        amazonUrl: 'https://www.amazon.com/s?k=Paulas+Choice+2+BHA+Liquid+Exfoliant&tag=thebeautyarch-20',
+        stockCount: 22,
+        inStock: true
+      },
+      {
+        id: 'treat-3',
+        category: 'treatments',
+        brand: 'Differin',
+        name: 'Adapalene Gel 0.1% Retinoid Treatment',
+        target: 'Acne Breakouts, Fine Lines & Cell Turnover',
+        description: 'Dermatologist-recommended retinoid gel that regulates skin cell turnover to prevent clogged pores, fade post-acne marks, and support smoother, clearer skin over time.',
+        actives: ['0.1% Adapalene (Retinoid)'],
+        bottleType: 'tube',
+        accentLabel: '0.1% RETINOID',
+        amazonUrl: 'https://www.amazon.com/s?k=Differin+Adapalene+Gel+0.1&tag=thebeautyarch-20',
+        stockCount: 31,
+        inStock: true
+      }
+    ];
+
+    const CATEGORY_META = [
+      {
+        id: 'serums',
+        number: '01',
+        title: 'Targeted Serums & Essences',
+        guide: 'Concentrated active treatments designed to penetrate deeply and address specific concerns—from stubborn hyperpigmentation to dehydrated, compromised skin barriers.'
+      },
+      {
+        id: 'moisturizers',
+        number: '02',
+        title: 'Barrier Moisturizers & Balms',
+        guide: 'Lipid-rich creams and weightless water gels engineered to seal in hydration, reinforce ceramide levels, and keep your moisture barrier resilient.'
+      },
+      {
+        id: 'cleansers',
+        number: '03',
+        title: 'Cleansers & Oil Balms',
+        guide: 'The non-stripping foundation of every routine. Dissolve SPF, excess sebum, and impurities while respecting your skin’s natural acid mantle.'
+      },
+      {
+        id: 'treatments',
+        number: '04',
+        title: 'Daily SPF & Clinical Treatments',
+        guide: 'Broad-spectrum sun protection and proven exfoliating or retinoid actives that protect your progress and accelerate cellular renewal.'
+      }
+    ];
+
+    // State Management
+    let products = [];
+    let activeSearch = '';
+    let activeConcern = 'all';
+    let adminCategoryFilter = 'all';
+    let currentAuthUser = null;
+
+    function loadLocalProducts() {
+      try {
+        const saved = localStorage.getItem(LOCAL_CATALOG_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map(normalizeProductRecord);
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read local catalog:', e);
+      }
+      return DEFAULT_PRODUCTS.map(normalizeProductRecord);
+    }
+
+    function saveLocalProducts() {
+      try {
+        localStorage.setItem(LOCAL_CATALOG_STORAGE_KEY, JSON.stringify(products));
+      } catch (e) {
+        console.warn('Could not persist to localStorage:', e);
+      }
+    }
+
+    async function fetchCatalogProducts() {
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('products')
+            .select('*')
+            .order('name', { ascending: true });
+
+          if (error) {
+            console.warn('Supabase products query error, falling back to local cache:', error.message);
+            products = loadLocalProducts();
+            return;
+          }
+
+          if (Array.isArray(data) && data.length > 0) {
+            products = data.map(normalizeProductRecord);
+            saveLocalProducts();
+          } else {
+            products = loadLocalProducts();
+          }
+          return;
+        } catch (err) {
+          console.warn('Supabase fetch exception:', err);
+        }
+      }
+      products = loadLocalProducts();
+    }
+
+    async function upsertProductRecord(product) {
+      const normalized = normalizeProductRecord(product);
+      const existingIndex = products.findIndex(p => p.id === normalized.id);
+      if (existingIndex >= 0) {
+        products[existingIndex] = normalized;
+      } else {
+        products.unshift(normalized);
+      }
+      saveLocalProducts();
+
+      if (supabaseClient && currentAuthUser) {
+        try {
+          const { error } = await supabaseClient
+            .from('products')
+            .upsert(toSupabaseRow(normalized), { onConflict: 'id' });
+          if (error) {
+            console.error('Supabase upsert failed:', error.message);
+            showToast('Saved locally; Supabase sync error: ' + error.message);
+            return false;
+          }
+        } catch (err) {
+          console.error('Supabase upsert exception:', err);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    async function deleteProductRecord(productId) {
+      products = products.filter(p => p.id !== productId);
+      saveLocalProducts();
+
+      if (supabaseClient && currentAuthUser) {
+        try {
+          const { error } = await supabaseClient
+            .from('products')
+            .delete()
+            .eq('id', productId);
+          if (error) {
+            console.error('Supabase delete failed:', error.message);
+            showToast('Removed locally; Supabase delete error: ' + error.message);
+            return false;
+          }
+        } catch (err) {
+          console.error('Supabase delete exception:', err);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function renderStockBadge(product) {
+      const available = product.inStock && product.stockCount > 0;
+      if (!available) {
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigoBlack/10 text-indigoBlack-muted text-[11px] font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigoBlack-muted"></span>
+            Restocking Soon
+          </span>
+        `;
+      }
+      if (product.stockCount <= 15) {
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amberAccent-soft text-amberAccent border border-amberAccent/30 text-[11px] font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-amberAccent"></span>
+            Low Stock (${product.stockCount} left)
+          </span>
+        `;
+      }
+      return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/5 text-emerald-900 border border-emerald-900/15 text-[11px] font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+          In Stock (${product.stockCount})
+        </span>
+      `;
+    }
+
+    // Minimalist Editorial Bottle SVG Generator
+    function renderBottleIllustration(type, label, brand) {
+      if (type === 'tube') {
+        return `
+          <svg viewBox="0 0 120 140" class="w-24 h-28 mx-auto drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="44" y="112" width="32" height="16" rx="3" fill="#12131A"/>
+            <path d="M32 22H88L80 112H40L32 22Z" fill="#FAF8F4" stroke="#12131A" stroke-width="1.5"/>
+            <rect x="30" y="16" width="60" height="7" rx="2" fill="#12131A"/>
+            <rect x="41" y="45" width="38" height="42" rx="4" fill="#F4F1EA" stroke="#C97A2B" stroke-width="1"/>
+            <circle cx="60" cy="58" r="5" fill="#C97A2B" fill-opacity="0.25"/>
+            <line x1="47" y1="70" x2="73" y2="70" stroke="#12131A" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="51" y1="77" x2="69" y2="77" stroke="#C97A2B" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'jar') {
+        return `
+          <svg viewBox="0 0 120 140" class="w-24 h-28 mx-auto drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="44" width="68" height="14" rx="4" fill="#12131A"/>
+            <rect x="28" y="58" width="64" height="62" rx="12" fill="#FAF8F4" stroke="#12131A" stroke-width="1.5"/>
+            <rect x="38" y="72" width="44" height="34" rx="6" fill="#F4F1EA" stroke="#C97A2B" stroke-width="1"/>
+            <line x1="46" y1="84" x2="74" y2="84" stroke="#12131A" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="50" y1="93" x2="70" y2="93" stroke="#C97A2B" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'pump') {
+        return `
+          <svg viewBox="0 0 120 140" class="w-24 h-28 mx-auto drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M56 18H76L73 25H56V18Z" fill="#12131A"/>
+            <rect x="56" y="25" width="8" height="12" fill="#12131A"/>
+            <rect x="46" y="37" width="28" height="10" rx="2" fill="#C97A2B"/>
+            <rect x="34" y="47" width="52" height="78" rx="10" fill="#FAF8F4" stroke="#12131A" stroke-width="1.5"/>
+            <rect x="42" y="64" width="36" height="44" rx="4" fill="#F4F1EA" stroke="#12131A" stroke-opacity="0.2"/>
+            <line x1="48" y1="78" x2="72" y2="78" stroke="#12131A" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="52" y1="87" x2="68" y2="87" stroke="#C97A2B" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      // Default: Apothecary Dropper Bottle
+      return `
+        <svg viewBox="0 0 120 140" class="w-24 h-28 mx-auto drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M54 16C54 12.6863 56.6863 10 60 10C63.3137 10 66 12.6863 66 16V30H54V16Z" fill="#C97A2B"/>
+          <rect x="47" y="30" width="26" height="11" rx="2" fill="#12131A"/>
+          <path d="M38 52C38 45.9249 42.9249 41 49 41H71C77.0751 41 82 45.9249 82 52V118C82 122.418 78.4183 126 74 126H46C41.5817 126 38 122.418 38 118V52Z" fill="#FAF8F4" stroke="#12131A" stroke-width="1.5"/>
+          <rect x="44" y="62" width="32" height="46" rx="3" fill="#F4F1EA" stroke="#C97A2B" stroke-width="1"/>
+          <line x1="50" y1="76" x2="70" y2="76" stroke="#12131A" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="52" y1="84" x2="68" y2="84" stroke="#C97A2B" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="54" y1="92" x2="66" y2="92" stroke="#12131A" stroke-opacity="0.4" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    // Filter Logic
+    function matchesFilters(product) {
+      const q = activeSearch.trim().toLowerCase();
+      const matchesQuery = !q ||
+        product.brand.toLowerCase().includes(q) ||
+        product.name.toLowerCase().includes(q) ||
+        product.target.toLowerCase().includes(q) ||
+        product.description.toLowerCase().includes(q) ||
+        product.actives.some(a => a.toLowerCase().includes(q));
+
+      const matchesGoal = activeConcern === 'all' ||
+        product.target.toLowerCase().includes(activeConcern.toLowerCase()) ||
+        product.description.toLowerCase().includes(activeConcern.toLowerCase());
+
+      return matchesQuery && matchesGoal;
+    }
+
+    // Render Product Sections
+    function renderCatalog() {
+      const container = document.getElementById('sectionsContainer');
+      const emptyState = document.getElementById('emptyState');
+      container.innerHTML = '';
+
+      let totalVisible = 0;
+
+      CATEGORY_META.forEach(cat => {
+        const catProducts = products.filter(p => p.category === cat.id && matchesFilters(p));
+        if (catProducts.length === 0) return;
+
+        totalVisible += catProducts.length;
+
+        const sectionEl = document.createElement('section');
+        sectionEl.id = cat.id;
+        sectionEl.className = 'scroll-mt-36';
+
+        sectionEl.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-8 border-b border-indigoBlack/15">
+            <div>
+              <div class="flex items-center gap-2.5 text-amberAccent text-xs font-bold uppercase tracking-[0.2em] mb-1">
+                <span>Section ${cat.number}</span>
+                <span>•</span>
+                <span>#${cat.id}</span>
+              </div>
+              <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-indigoBlack">${cat.title}</h2>
+              <p class="text-sm sm:text-base text-indigoBlack-muted mt-2 max-w-2xl leading-relaxed">${cat.guide}</p>
+            </div>
+            <button onclick="copySectionLink('#${cat.id}')" class="self-start md:self-end inline-flex items-center gap-1.5 text-xs font-semibold text-indigoBlack-muted hover:text-amberAccent transition-colors px-3 py-1.5 rounded-full border border-indigoBlack/15 bg-bone-light">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+              <span>Copy Pin Link</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            ${catProducts.map(product => `
+              <article class="group bg-bone-light rounded-2xl border border-indigoBlack/10 shadow-editorial hover:shadow-cardHover hover:border-amberAccent/50 transition-all duration-300 flex flex-col overflow-hidden">
+                <!-- Stylized Editorial Product Visual Header -->
+                <div class="relative bg-gradient-to-b from-bone-dark/60 to-bone-light pt-7 pb-5 px-6 border-b border-indigoBlack/5">
+                  <span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-md bg-indigoBlack text-bone text-[10px] font-semibold uppercase tracking-widest">
+                    ${product.accentLabel || cat.id}
+                  </span>
+                  <div class="transform group-hover:-translate-y-1 transition-transform duration-300">
+                    ${renderBottleIllustration(product.bottleType, product.accentLabel, product.brand)}
+                  </div>
+                </div>
+
+                <!-- Card Content -->
+                <div class="p-6 flex-1 flex flex-col">
+                  <div class="text-xs font-bold uppercase tracking-[0.16em] text-indigoBlack-muted">
+                    ${product.brand}
+                  </div>
+                  <h3 class="font-serif text-2xl font-semibold text-indigoBlack leading-snug mt-1">
+                    ${product.name}
+                  </h3>
+                  <!-- Warm Amber Target Badge + Stock Indicator -->
+                  <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex items-start gap-1.5 px-3 py-1.5 rounded-lg bg-amberAccent-soft/80 border border-amberAccent/30 text-amberAccent text-xs font-semibold">
+                      <span class="shrink-0">Targets:</span>
+                      <span class="text-indigoBlack font-medium">${product.target}</span>
+                    </div>
+                    ${renderStockBadge(product)}
+                  </div>
+
+                  <!-- Persuasive Description -->
+                  <p class="mt-3.5 text-sm text-indigoBlack-muted leading-relaxed flex-1">
+                    ${product.description}
+                  </p>
+
+                  <!-- Active Ingredients Pills -->
+                  <div class="mt-4 pt-4 border-t border-indigoBlack/10">
+                    <span class="text-[10px] uppercase tracking-wider text-indigoBlack-muted font-semibold block mb-2">Key Actives</span>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${product.actives.map(active => `
+                        <span class="px-2.5 py-1 rounded-full bg-bone border border-indigoBlack/10 text-[11px] font-medium text-indigoBlack">
+                          ${active}
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <!-- Primary Amazon Affiliate CTA -->
+                  <a
+                    href="${product.amazonUrl}"
+                    target="_blank"
+                    rel="nofollow sponsored noopener"
+                    class="mt-6 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-indigoBlack hover:bg-amberAccent text-bone font-semibold text-sm tracking-wide transition-colors duration-200 shadow-sm"
+                  >
+                    <span>${(product.inStock && product.stockCount > 0) ? 'Shop on Amazon' : 'Check Availability on Amazon'}</span>
+                    <span aria-hidden="true" class="text-base leading-none">↗</span>
+                  </a>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        `;
+
+        container.appendChild(sectionEl);
+      });
+
+      if (totalVisible === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    }
+
+    // Toast Notification Helper
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    // Copy Direct Anchor URL for Pinterest Pins
+    function copySectionLink(hash) {
+      const baseUrl = window.location.href.split('#')[0];
+      const fullUrl = baseUrl + hash;
+      const tempInput = document.createElement('input');
+      tempInput.value = fullUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Copied Pinterest destination URL (${hash})`);
+    }
+
+    // Highlight Active Category Pill on Click or Hash Change
+    function syncNavPills() {
+      const currentHash = window.location.hash || '#all';
+      document.querySelectorAll('.nav-pill').forEach(pill => {
+        const isMatch = pill.getAttribute('href') === currentHash;
+        if (isMatch) {
+          pill.classList.add('bg-indigoBlack', 'text-bone', 'shadow-sm');
+          pill.classList.remove('bg-bone-light', 'text-indigoBlack', 'border', 'border-indigoBlack/15');
+        } else {
+          pill.classList.remove('bg-indigoBlack', 'text-bone', 'shadow-sm');
+          pill.classList.add('bg-bone-light', 'text-indigoBlack', 'border', 'border-indigoBlack/15');
+        }
+      });
+    }
+
+    // Admin Catalog & Inventory Modal Rendering
+    function syncManagerMetaUi() {
+      const sourceBadge = document.getElementById('managerSourceBadge');
+      const sessionEmailEl = document.getElementById('curatorSessionEmail');
+      const passStatusEl = document.getElementById('secondaryPasscodeStatus');
+      const secondaryPass = getSecondaryPasscode();
+
+      if (sourceBadge) {
+        sourceBadge.textContent = supabaseClient ? 'Supabase Cloud' : 'Demo / Preview Mode';
+      }
+      if (sessionEmailEl) {
+        sessionEmailEl.textContent = currentAuthUser?.email || (supabaseClient ? 'Authenticated Curator' : 'Demo Curator');
+      }
+      if (passStatusEl) {
+        passStatusEl.textContent = secondaryPass ? 'Enabled' : 'Disabled';
+      }
+    }
+
+    function renderAdminList() {
+      syncManagerMetaUi();
+      const list = document.getElementById('adminProductList');
+      const filtered = products.filter(p => adminCategoryFilter === 'all' || p.category === adminCategoryFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-indigoBlack-muted bg-bone-light rounded-xl border border-indigoBlack/10">No products in this category yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((p) => `
+        <div data-product-id="${p.id}" class="p-4 rounded-xl bg-bone-light border border-indigoBlack/10 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-indigoBlack text-bone shrink-0">${p.category}</span>
+              <span class="text-xs font-bold text-indigoBlack truncate">${p.brand} — ${p.name}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="saveAdminRow('${p.id}')" class="px-3 py-1.5 rounded-lg bg-amberAccent text-bone text-xs font-semibold hover:bg-amberAccent-hover transition-colors">
+                Save Changes
+              </button>
+              <button type="button" onclick="deleteAdminRow('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigoBlack/10 text-indigoBlack text-xs font-semibold hover:bg-red-600 hover:text-white transition-colors">
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+            <div class="sm:col-span-6">
+              <label class="block text-[10px] uppercase font-semibold text-indigoBlack-muted mb-1">Amazon Affiliate URL</label>
+              <input
+                type="url"
+                value="${p.amazonUrl}"
+                data-field="amazonUrl"
+                class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-2.5 py-1.5 text-xs text-indigoBlack focus:border-amberAccent focus:outline-none"
+                placeholder="Paste Amazon Associate URL..."
+              />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] uppercase font-semibold text-indigoBlack-muted mb-1">Stock Count</label>
+              <input
+                type="number"
+                min="0"
+                value="${p.stockCount}"
+                data-field="stockCount"
+                class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-2.5 py-1.5 text-xs text-indigoBlack focus:border-amberAccent focus:outline-none"
+              />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] uppercase font-semibold text-indigoBlack-muted mb-1">Availability</label>
+              <select
+                data-field="inStock"
+                class="w-full rounded-lg bg-bone border border-indigoBlack/15 px-2.5 py-1.5 text-xs text-indigoBlack focus:border-amberAccent focus:outline-none"
+              >
+                <option value="true" ${p.inStock ? 'selected' : ''}>In Stock</option>
+                <option value="false" ${!p.inStock ? 'selected' : ''}>Out of Stock</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.saveAdminRow = async function(productId) {
+      const card = document.querySelector(`#adminProductList [data-product-id="${productId}"]`);
+      const existing = products.find(p => p.id === productId);
+      if (!card || !existing) return;
+
+      const urlInput = card.querySelector('[data-field="amazonUrl"]');
+      const stockInput = card.querySelector('[data-field="stockCount"]');
+      const statusSelect = card.querySelector('[data-field="inStock"]');
+
+      const nextUrl = urlInput && urlInput.value.trim() ? urlInput.value.trim() : existing.amazonUrl;
+      const nextStock = stockInput ? Math.max(0, parseInt(stockInput.value, 10) || 0) : existing.stockCount;
+      const nextInStock = statusSelect ? statusSelect.value === 'true' : existing.inStock;
+
+      const updated = {
+        ...existing,
+        amazonUrl: nextUrl,
+        stockCount: nextStock,
+        inStock: nextInStock
+      };
+
+      await upsertProductRecord(updated);
+      renderCatalog();
+      renderAdminList();
+      showToast('Updated affiliate link & inventory stock!');
+    };
+
+    window.deleteAdminRow = async function(productId) {
+      await deleteProductRecord(productId);
+      renderCatalog();
+      renderAdminList();
+      showToast('Product removed from archive.');
+    };
+
+    // Event Listeners Initialization
+    document.addEventListener('DOMContentLoaded', async () => {
+      const demoBanner = document.getElementById('supabaseDemoBanner');
+      const loginModal = document.getElementById('loginModal');
+      const curatorLoginForm = document.getElementById('curatorLoginForm');
+      const curatorEmailInput = document.getElementById('curatorEmailInput');
+      const curatorPasswordInput = document.getElementById('curatorPasswordInput');
+      const secondaryPasscodeInput = document.getElementById('secondaryPasscodeInput');
+      const secondaryPasscodeHint = document.getElementById('secondaryPasscodeHint');
+      const loginModeBadge = document.getElementById('loginModeBadge');
+      const loginErrorMsg = document.getElementById('loginErrorMsg');
+      const submitLoginBtn = document.getElementById('submitLoginBtn');
+      const adminModal = document.getElementById('adminModal');
+
+      if (!supabaseClient && demoBanner) {
+        demoBanner.classList.remove('hidden');
+      }
+
+      if (loginModeBadge) {
+        loginModeBadge.innerHTML = supabaseClient
+          ? 'Sign in with your <strong>Supabase Auth</strong> email and password to manage cloud products &amp; stock.'
+          : '<strong>Demo Mode:</strong> Supabase keys are not set yet. Sign in with any email and password <code class="bg-bone px-1 py-0.5 rounded">archive2026</code> to preview the manager.';
+      }
+
+      function updateSecondaryPasscodePromptUi() {
+        const requiredPass = getSecondaryPasscode();
+        if (secondaryPasscodeHint) {
+          secondaryPasscodeHint.textContent = requiredPass ? 'Required for entry' : 'Optional / Not set';
+        }
+        if (secondaryPasscodeInput) {
+          secondaryPasscodeInput.required = Boolean(requiredPass);
+        }
+      }
+      updateSecondaryPasscodePromptUi();
+
+      function openAuthenticatedAdminModal() {
+        loginModal.classList.add('hidden');
+        renderAdminList();
+        adminModal.classList.remove('hidden');
+      }
+
+      function openLoginModal() {
+        updateSecondaryPasscodePromptUi();
+        loginErrorMsg.classList.add('hidden');
+        curatorPasswordInput.value = '';
+        if (secondaryPasscodeInput) secondaryPasscodeInput.value = '';
+        loginModal.classList.remove('hidden');
+        setTimeout(() => curatorEmailInput.focus(), 100);
+      }
+
+      // Check existing Supabase Auth session if configured
+      if (supabaseClient) {
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          currentAuthUser = data?.session?.user || null;
+
+          supabaseClient.auth.onAuthStateChange((_event, session) => {
+            currentAuthUser = session?.user || null;
+            syncManagerMetaUi();
+          });
+        } catch (err) {
+          console.warn('Could not read initial Supabase session:', err);
+        }
+      }
+
+      await fetchCatalogProducts();
+      renderCatalog();
+      syncNavPills();
+
+      // Trigger curator login / manager ONLY when ?admin=true is in the URL
+      if (isAdminUrlRequested()) {
+        if (supabaseClient && currentAuthUser && !getSecondaryPasscode()) {
+          openAuthenticatedAdminModal();
+        } else if (!supabaseClient && sessionStorage.getItem(DEMO_SESSION_KEY) === 'true' && !getSecondaryPasscode()) {
+          currentAuthUser = { email: sessionStorage.getItem('beauty_archive_demo_email') || 'curator@demo.local' };
+          openAuthenticatedAdminModal();
+        } else {
+          openLoginModal();
+        }
+      }
+
+      // Curator Sign-In Submission (Supabase Auth + Optional Secondary Passcode + Demo Fallback)
+      curatorLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginErrorMsg.classList.add('hidden');
+
+        const email = curatorEmailInput.value.trim();
+        const password = curatorPasswordInput.value;
+        const enteredSecondary = secondaryPasscodeInput ? secondaryPasscodeInput.value : '';
+        const configuredSecondary = getSecondaryPasscode();
+
+        if (configuredSecondary && enteredSecondary !== configuredSecondary) {
+          loginErrorMsg.textContent = 'Secondary passcode does not match.';
+          loginErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        if (supabaseClient) {
+          submitLoginBtn.disabled = true;
+          submitLoginBtn.textContent = 'Signing In...';
+          try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error || !data?.user) {
+              loginErrorMsg.textContent = error?.message || 'Invalid Supabase email or password.';
+              loginErrorMsg.classList.remove('hidden');
+              return;
+            }
+            currentAuthUser = data.user;
+            await fetchCatalogProducts();
+            renderCatalog();
+            openAuthenticatedAdminModal();
+            showToast('Signed in with Supabase Auth.');
+          } catch (err) {
+            loginErrorMsg.textContent = 'Authentication error. Please try again.';
+            loginErrorMsg.classList.remove('hidden');
+          } finally {
+            submitLoginBtn.disabled = false;
+            submitLoginBtn.textContent = 'Sign In';
+          }
+        } else {
+          // Demo/Preview mode fallback
+          if (!email || password !== DEMO_FALLBACK_PASSWORD) {
+            loginErrorMsg.textContent = `Demo Mode passcode is "${DEMO_FALLBACK_PASSWORD}" with any valid email.`;
+            loginErrorMsg.classList.remove('hidden');
+            return;
+          }
+          currentAuthUser = { email };
+          try {
+            sessionStorage.setItem(DEMO_SESSION_KEY, 'true');
+            sessionStorage.setItem('beauty_archive_demo_email', email);
+          } catch (err) {}
+          openAuthenticatedAdminModal();
+          showToast('Unlocked Demo Mode curator manager.');
+        }
+      });
+
+      function dismissLoginModal() {
+        loginModal.classList.add('hidden');
+        loginErrorMsg.classList.add('hidden');
+        curatorPasswordInput.value = '';
+        if (secondaryPasscodeInput) secondaryPasscodeInput.value = '';
+        clearAdminQueryParam();
+      }
+
+      document.getElementById('closeLoginModalBtn').addEventListener('click', dismissLoginModal);
+      document.getElementById('cancelLoginModalBtn').addEventListener('click', dismissLoginModal);
+
+      document.getElementById('closeAdminBtn').addEventListener('click', () => {
+        adminModal.classList.add('hidden');
+      });
+
+      document.getElementById('signOutAdminBtn').addEventListener('click', async () => {
+        if (supabaseClient) {
+          try {
+            await supabaseClient.auth.signOut();
+          } catch (err) {
+            console.warn('Supabase signOut error:', err);
+          }
+        }
+        currentAuthUser = null;
+        try {
+          sessionStorage.removeItem(DEMO_SESSION_KEY);
+          sessionStorage.removeItem('beauty_archive_demo_email');
+        } catch (err) {}
+        adminModal.classList.add('hidden');
+        clearAdminQueryParam();
+        showToast('Signed out & locked curator session.');
+      });
+
+      // SQL Setup Drawer & Copy SQL
+      const sqlDrawer = document.getElementById('sqlGuideDrawer');
+      function toggleSqlGuide() {
+        adminModal.classList.remove('hidden');
+        renderAdminList();
+        sqlDrawer.classList.toggle('hidden');
+      }
+      document.getElementById('openSqlGuideBtn').addEventListener('click', () => {
+        if (!currentAuthUser && supabaseClient) {
+          openLoginModal();
+          showToast('Sign in to open the Curator Manager & SQL guide.');
+        } else {
+          openAuthenticatedAdminModal();
+          sqlDrawer.classList.remove('hidden');
+        }
+      });
+      document.getElementById('toggleSqlDrawerBtn').addEventListener('click', toggleSqlGuide);
+
+      document.getElementById('copySqlBtn').addEventListener('click', () => {
+        const sqlText = document.getElementById('supabaseSqlCode').textContent;
+        const temp = document.createElement('textarea');
+        temp.value = sqlText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('Copied Supabase SQL schema!');
+      });
+
+      // Secondary Passcode Save / Disable
+      document.getElementById('saveSecondaryPasscodeBtn').addEventListener('click', () => {
+        const input = document.getElementById('configureSecondaryPasscodeInput');
+        const val = input.value.trim();
+        if (val.length < 4) {
+          showToast('Secondary passcode must be at least 4 characters.');
+          return;
+        }
+        setSecondaryPasscode(val);
+        input.value = '';
+        updateSecondaryPasscodePromptUi();
+        syncManagerMetaUi();
+        showToast('Secondary passcode saved!');
+      });
+
+      document.getElementById('clearSecondaryPasscodeBtn').addEventListener('click', () => {
+        setSecondaryPasscode('');
+        updateSecondaryPasscodePromptUi();
+        syncManagerMetaUi();
+        showToast('Secondary passcode disabled.');
+      });
+
+      // Admin Category Filter
+      document.getElementById('adminCategoryFilter').addEventListener('change', (e) => {
+        adminCategoryFilter = e.target.value;
+        renderAdminList();
+      });
+
+      // Add New Product & Inventory Form Submit
+      document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const category = document.getElementById('newCategory').value;
+        const brand = document.getElementById('newBrand').value.trim();
+        const name = document.getElementById('newName').value.trim();
+        const target = document.getElementById('newTarget').value.trim();
+        const stockCount = Math.max(0, parseInt(document.getElementById('newStockCount').value, 10) || 0);
+        const inStock = document.getElementById('newInStock').value === 'true';
+        const description = document.getElementById('newDesc').value.trim();
+        const actives = document.getElementById('newActives').value.split(',').map(s => s.trim()).filter(Boolean);
+        const amazonUrl = document.getElementById('newUrl').value.trim();
+
+        const bottleMap = {
+          serums: 'dropper',
+          moisturizers: 'tube',
+          cleansers: 'pump',
+          treatments: 'tube'
+        };
+
+        const newItem = normalizeProductRecord({
+          id: 'custom-' + Date.now(),
+          category,
+          brand,
+          name,
+          target,
+          description,
+          actives: actives.length ? actives : ['Clinically Formulated'],
+          bottleType: bottleMap[category] || 'dropper',
+          accentLabel: actives[0] ? actives[0].toUpperCase().slice(0, 16) : 'CURATED EDIT',
+          amazonUrl,
+          stockCount,
+          inStock
+        });
+
+        await upsertProductRecord(newItem);
+        renderCatalog();
+        renderAdminList();
+        e.target.reset();
+        document.getElementById('newStockCount').value = '25';
+        showToast('New product & inventory saved!');
+      });
+
+      // Export Catalog JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const temp = document.createElement('textarea');
+        temp.value = JSON.stringify(products, null, 2);
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('Catalog & inventory JSON copied to clipboard!');
+      });
+
+      // Restore Default Products
+      document.getElementById('resetCatalogBtn').addEventListener('click', async () => {
+        products = DEFAULT_PRODUCTS.map(normalizeProductRecord);
+        saveLocalProducts();
+        if (supabaseClient && currentAuthUser) {
+          try {
+            await supabaseClient.from('products').upsert(products.map(toSupabaseRow), { onConflict: 'id' });
+          } catch (err) {
+            console.warn('Supabase restore sync failed:', err);
+          }
+        }
+        renderCatalog();
+        renderAdminList();
+        showToast('Restored default catalog & inventory.');
+      });
+
+      // Search Input Handling
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const mobileSearchToggle = document.getElementById('mobileSearchToggle');
+      const searchContainer = document.getElementById('searchContainer');
+
+      mobileSearchToggle.addEventListener('click', () => {
+        searchContainer.classList.toggle('hidden');
+        if (!searchContainer.classList.contains('hidden')) {
+          searchInput.focus();
+        }
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        activeSearch = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !activeSearch);
+        renderCatalog();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        activeSearch = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCatalog();
+      });
+
+      // Concern Chips Handling
+      document.querySelectorAll('.concern-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.concern-chip').forEach(c => {
+            c.classList.remove('bg-amberAccent', 'text-bone');
+            c.classList.add('bg-bone-light', 'border', 'border-indigoBlack/15', 'text-indigoBlack');
+          });
+          chip.classList.remove('bg-bone-light', 'border', 'border-indigoBlack/15', 'text-indigoBlack');
+          chip.classList.add('bg-amberAccent', 'text-bone');
+
+          activeConcern = chip.getAttribute('data-concern');
+          renderCatalog();
+        });
+      });
+
+      // Reset Filters Button
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        activeSearch = '';
+        activeConcern = 'all';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        document.querySelectorAll('.concern-chip').forEach((c, i) => {
+          if (i === 0) {
+            c.classList.add('bg-amberAccent', 'text-bone');
+            c.classList.remove('bg-bone-light', 'border', 'border-indigoBlack/15', 'text-indigoBlack');
+          } else {
+            c.classList.remove('bg-amberAccent', 'text-bone');
+            c.classList.add('bg-bone-light', 'border', 'border-indigoBlack/15', 'text-indigoBlack');
+          }
+        });
+        renderCatalog();
+      });
+
+      // Hash Change Support for Pinterest Direct Links
+      window.addEventListener('hashchange', syncNavPills);
+      if (window.location.hash) {
+        const targetEl = document.querySelector(window.location.hash);
+        if (targetEl) {
+          setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth' }), 150);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
